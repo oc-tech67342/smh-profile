@@ -1,7 +1,9 @@
 # -*- coding: utf-8 -*-
-"""مشغّل البروفايل على Render — يفتح منفذ الصحة PORT ثم يشغّل app.py."""
+"""مشغّل البروفايل على Render — منفذ صحة + مشرف يعيد تشغيل app.py تلقائياً."""
 
 import os
+import subprocess
+import sys
 import threading
 import time
 import urllib.request
@@ -31,17 +33,31 @@ def serve():
 
 def keep_alive():
     if not URL:
+        print("[wrapper] RENDER_EXTERNAL_URL not set", flush=True)
         return
     while True:
-        time.sleep(600)
+        time.sleep(240)
         try:
             urllib.request.urlopen(URL + "/", timeout=60).read()
-        except Exception:
-            pass
+            print("[wrapper] keep-alive ok", flush=True)
+        except Exception as exc:
+            print("[wrapper] keep-alive failed:", repr(exc)[:200], flush=True)
+
+
+def supervise():
+    while True:
+        print("[wrapper] starting app.py", flush=True)
+        started = time.time()
+        try:
+            code = subprocess.call([sys.executable, "-u", "app.py"])
+        except Exception as exc:
+            print("[wrapper] spawn error:", repr(exc)[:200], flush=True)
+            code = -1
+        alive_for = int(time.time() - started)
+        print(f"[wrapper] app.py exited code={code} after {alive_for}s", flush=True)
+        time.sleep(5)
 
 
 threading.Thread(target=serve, daemon=True).start()
 threading.Thread(target=keep_alive, daemon=True).start()
-
-with open("app.py", encoding="utf-8") as f:
-    exec(f.read(), {"__name__": "__main__", "__file__": "app.py"})
+supervise()
