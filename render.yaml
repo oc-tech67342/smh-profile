@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: smh-profile
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    envVars:
+      - key: TOKEN
+        sync: false
+      - key: LOG_CHANNEL_ID
+        sync: false
+      - key: JAIL_ROLE_ID
+        sync: false
