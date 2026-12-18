@@ -1,4 +1,6 @@
 import os
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import discord
@@ -16,6 +18,25 @@ TOKEN = os.getenv("TOKEN")
 
 BASE_DIR = Path(__file__).resolve().parent
 IMAGE_PATH = BASE_DIR / "smh_panel (2).png"
+
+
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+    def log_message(self, format, *args):
+        return
+
+
+def start_keep_alive_server() -> None:
+    port = int(os.getenv("PORT", "10000"))
+    server = ThreadingHTTPServer(("0.0.0.0", port), HealthHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    print(f"[KEEP-ALIVE] HTTP server listening on port {port}")
 
 
 async def replace_panel_image(message: discord.Message) -> None:
@@ -104,10 +125,6 @@ class UserIDModal(ui.Modal):
             else:
                 user = await interaction.client.fetch_user(interaction.user.id)
 
-            # ==============================
-            # عرض الافتار
-            # ==============================
-
             if self.image_type == "avatar":
                 avatar_url = user.display_avatar.with_size(4096).url
 
@@ -124,10 +141,6 @@ class UserIDModal(ui.Modal):
                     embed=embed,
                     ephemeral=True,
                 )
-
-            # ==============================
-            # عرض البنر
-            # ==============================
 
             elif self.image_type == "banner":
                 if user.banner is None:
@@ -216,19 +229,14 @@ class AvatarBannerSelect(ui.Select):
         selected = self.values[0]
 
         try:
-            # فتح نافذة إدخال الآيدي
             await interaction.response.send_modal(
                 UserIDModal(selected, interaction.message)
             )
-
-            # تصفير القائمة مباشرة بعد فتح النافذة
             await interaction.message.edit(
                 view=AvatarBannerView()
             )
-
         except Exception as e:
             print(f"[SELECT CALLBACK ERROR] {e}")
-
             try:
                 if not interaction.response.is_done():
                     await interaction.response.send_message(
@@ -343,4 +351,5 @@ async def on_ready():
 if __name__ == "__main__":
     if not TOKEN:
         raise RuntimeError("TOKEN غير موجود في متغيرات البيئة.")
+    start_keep_alive_server()
     bot.run(TOKEN)
