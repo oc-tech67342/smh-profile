@@ -15,7 +15,7 @@ load_dotenv()
 TOKEN = os.getenv("TOKEN")
 
 BASE_DIR = Path(__file__).resolve().parent
-IMAGE_PATH = BASE_DIR / "smh_panel.jpg"
+IMAGE_PATH = BASE_DIR / "smh_panel (2).png"
 
 
 async def replace_panel_image(message: discord.Message) -> None:
