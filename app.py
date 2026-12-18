@@ -20,6 +20,11 @@ BASE_DIR = Path(__file__).resolve().parent
 IMAGE_PATH = BASE_DIR / "smh_panel (2).png"
 
 
+class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
 class HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -33,10 +38,13 @@ class HealthHandler(BaseHTTPRequestHandler):
 
 def start_keep_alive_server() -> None:
     port = int(os.getenv("PORT", "10000"))
-    server = ThreadingHTTPServer(("0.0.0.0", port), HealthHandler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    print(f"[KEEP-ALIVE] HTTP server listening on port {port}")
+    try:
+        server = ReusableThreadingHTTPServer(("0.0.0.0", port), HealthHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        print(f"[KEEP-ALIVE] HTTP server listening on port {port}")
+    except OSError as e:
+        print(f"[KEEP-ALIVE] Port {port} busy/skipped ({e}) - continuing bot startup")
 
 
 async def replace_panel_image(message: discord.Message) -> None:
