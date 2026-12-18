@@ -270,8 +270,8 @@ async def send_panel(channel: discord.abc.Messageable):
 
     try:
         if IMAGE_PATH.exists():
-            file = discord.File(IMAGE_PATH, filename="smh_panel.jpg")
-            embed.set_image(url="attachment://smh_panel.jpg")
+            file = discord.File(IMAGE_PATH, filename="smh_panel.png")
+            embed.set_image(url="attachment://smh_panel.png")
 
             await channel.send(
                 embed=embed,
@@ -279,6 +279,7 @@ async def send_panel(channel: discord.abc.Messageable):
                 file=file,
             )
         else:
+            print(f"[SEND PANEL ERROR] الملف غير موجود: {IMAGE_PATH}")
             await channel.send(
                 embed=embed,
                 view=view,
